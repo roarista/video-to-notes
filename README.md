@@ -1,21 +1,34 @@
-# Notes Pipeline
+# video-to-notes
 
-Automatically transcribe video links from a Notion inbox, classify them by project, and sync results back to both Notion and a local Markdown mirror.
+**Paste a video link. Get a searchable note.**
 
-## Problem
+Links to videos pile up faster than anyone watches them. This pipeline takes
+them out of the pile: it transcribes each one, summarizes it, decides which
+project it belongs to, and files it in two places — your Notion workspace and a
+plain-Markdown mirror on disk.
 
-Video links pile up unwatched in your Notion "📥 Video Inbox" database. Transcription, classification, and filing happen manually.
+```mermaid
+flowchart LR
+    A[Paste link into<br/>Notion inbox] --> B[Fetch new rows]
+    B --> C{Source}
+    C -->|YouTube| D[Free captions]
+    C -->|TikTok / Instagram| E[yt-dlp audio<br/>+ ElevenLabs Scribe]
+    D --> F[Transcript queued]
+    E --> F
+    F --> G[Classify:<br/>title, project, summary]
+    G --> H[Notion row -> Routed<br/>+ transcript subpage]
+    G --> I[~/Notes/project/new/*.md]
+    H --> J[Status sync back]
+    I --> J
+```
 
-## Solution
+The classification step is done by whatever LLM or agent you point at the
+queue, so the pipeline itself burns no API credits of its own. Transcription
+prefers free YouTube captions and only falls back to paid speech-to-text when
+there are none.
 
-This pipeline automates the flow:
-
-1. **Fetch new rows** from your Notion Inbox database
-2. **Transcribe** video audio (YouTube uses free captions if available; Instagram/TikTok use ElevenLabs Scribe)
-3. **Queue** transcripts for classification (by your choice of LLM/agent; this pipeline itself uses no LLM credits)
-4. **Classify** by project category
-5. **Dual write**: update Notion Inbox rows + create Markdown files in local `~/Notes/<project>/new/` or `~/Notes/<project>/discarded/`
-6. **Status sync**: mark rows as Integrated or Discarded in Notion
+Re-running is safe: each video leaves a queue file and a `.routed` marker, so
+nothing is transcribed or filed twice.
 
 ## Architecture
 
